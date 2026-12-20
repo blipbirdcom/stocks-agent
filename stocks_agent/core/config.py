@@ -16,6 +16,7 @@ class Config:
     REDDIT_CLIENT_SECRET: str = os.getenv("REDDIT_CLIENT_SECRET")
     REDDIT_USER_AGENT: str = os.getenv("REDDIT_USER_AGENT")
     REDDIT_SUBREDDIT: str = os.getenv("REDDIT_SUBREDDIT")
+    BLIPBIRD_API_KEY: str = os.getenv("BLIPBIRD_API_KEY", "")
     TWITTERAPI_IO_KEY: str = os.getenv("TWITTERAPI_IO_KEY")
     SOCIAL_SYMBOLS: list = None
     NEWS_KEYWORDS: str = os.getenv("NEWS_KEYWORDS")

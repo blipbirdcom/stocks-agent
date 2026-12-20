@@ -39,27 +39,43 @@ def fetch_reddit_posts(subreddit: str, days_back: int = 1, limit: int = 100) -> 
     return posts
 
 def fetch_twitter_posts(usernames: list[str]) -> list[dict]:
-    api_key = config.TWITTERAPI_IO_KEY
+    key = config.BLIPBIRD_API_KEY.strip()
+    api_key = key or config.TWITTERAPI_IO_KEY
+    if not api_key:
+        return []
+    host = "api.blipbird.com" if key else "api.twitterapi.io"
     posts = []
     for username in usernames:
         try:
             resp = requests.get(
-                "https://api.twitterapi.io/twitter/user/last_tweets",
+                f"https://{host}/twitter/user/last_tweets",
                 headers={"X-API-Key": api_key},
-                params={"userName": username}
+                params={"userName": username},
+                timeout=30,
+                allow_redirects=False,
             )
             if resp.status_code == 200:
                 data = resp.json()
-                tweets = data.get("data", {}).get("tweets", [])
+                if data.get("status") == "error":
+                    logger.error("Twitter timeline unavailable for %s", username)
+                    continue
+                tweets = data["data"]["tweets"]
                 for t in tweets:
-                    author_info = t.get("author", {})
+                    # A missing date or ID must not invalidate the whole database batch.
+                    if not isinstance(t, dict) or not t.get("id"):
+                        continue
+                    try:
+                        created_at = date_parser.parse(t.get("createdAt"))
+                    except (ValueError, TypeError, OverflowError):
+                        continue
+                    author_info = t.get("author") or {}
                     posts.append({
                         "platform": "twitter",
                         "post_id": str(t.get("id")),
                         "symbol": None,  # To be filled later
-                        "author": author_info.get("userName", username),
+                        "author": author_info.get("userName") or username,
                         "text": t.get("text", ""),
-                        "created_at": date_parser.parse(t.get("createdAt")) if t.get("createdAt") else None,
+                        "created_at": created_at,
                         "url": t.get("url"),
                         "retweet_count": t.get("retweetCount"),
                         "reply_count": t.get("replyCount"),
@@ -69,9 +85,9 @@ def fetch_twitter_posts(usernames: list[str]) -> list[dict]:
                         "lang": t.get("lang"),
                     })
             else:
-                logger.error(f"twitterAPI.io error for {username}: {resp.status_code} {resp.text}")
-        except Exception as e:
-            logger.error(f"twitterAPI.io fetch error for {username}: {e}")
+                logger.error("Twitter timeline for %s returned HTTP %s", username, resp.status_code)
+        except (requests.RequestException, KeyError, TypeError, ValueError, AttributeError) as exc:
+            logger.error("Twitter fetch for %s failed (%s)", username, type(exc).__name__)
     return posts
 
 def store_social_posts(items: list[dict]):

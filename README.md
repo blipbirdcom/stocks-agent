@@ -28,9 +28,9 @@ A modular Python agent for acquiring, analyzing, and reporting on stock market d
   ```sh
   poetry run python -m stocks_agent.data_acquisition.news_data
   ```
-- **Fetch social media posts:**
+- **Fetch social media posts:** Replace the example handle before running. Setting `BLIPBIRD_API_KEY` enables one paid first-page request per handle, including when the main pipeline runs. The returned page is billed before validation or database deduplication. Clear both keys to skip X.
   ```sh
-  poetry run python -m stocks_agent.data_acquisition.social_media
+  poetry run python -c 'from stocks_agent.data_acquisition.social_media import run_social_pipeline; run_social_pipeline(["example"])'
   ```
 - **Run analysis:**
   ```sh
@@ -54,8 +54,10 @@ REDDIT_CLIENT_ID=your_id
 REDDIT_CLIENT_SECRET=your_secret
 REDDIT_USER_AGENT=your_agent
 REDDIT_SUBREDDIT=stocks
-TWITTER_BEARER_TOKEN=your_bearer_token
-TWITTER_QUERY=stock OR market OR finance
+# Optional paid X timeline reads. Takes precedence over the legacy key.
+BLIPBIRD_API_KEY=
+# Legacy TwitterAPI.io only (discontinued)
+TWITTERAPI_IO_KEY=
 SOCIAL_SYMBOLS=AAPL,GOOGL,MSFT
 NEWS_KEYWORDS=stock,market,finance
 DAYS_BACK=1
